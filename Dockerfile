@@ -15,5 +15,4 @@ COPY heart.csv ./heart.csv
 EXPOSE 8000
 
 # Railway passes $PORT environment variable. Fallback to 8000 for local development.
-CMD sh -c "uvicorn src.main:app --host 0.0.0.0 --port ${PORT:-8000}"
-
+CMD sh -c "uvicorn src.main:app --host 0.0.0.0 --port ${PORT:-8000} --proxy-headers --forwarded-allow-ips='*'"
