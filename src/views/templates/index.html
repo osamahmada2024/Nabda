@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nabda - Heart Health Intelligence</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Great+Vibes&display=swap" rel="stylesheet">
+    <link href="https://fonts.cdnfonts.com/css/sf-pro-display" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', path='/styles.css') }}?v=5">
+</head>
+<body class="light-theme">
+    <nav class="navbar">
+        <div class="nav-container">
+            <div class="brand">
+                <span class="brand-name">Nabda</span>
+                <svg class="nav-ecg" viewBox="0 0 100 30">
+                    <polyline points="0,15 20,15 30,5 45,25 55,0 65,25 75,15 100,15" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+            </div>
+            <div class="nav-links">
+                <a href="#predict">Screening</a>
+                <a href="#models">Models</a>
+            </div>
+        </div>
+    </nav>
+
+    <main class="main-content">
+        <!-- Hero Section -->
+        <section class="hero-section">
+            <div class="hero-text-content fade-up">
+                <div class="eyebrow">Powered by {{ best_model.name }}</div>
+                <h1 class="hero-title">Listen to<br>Every Heartbeat 
+                    <svg class="title-ecg" viewBox="0 0 100 30">
+                        <polyline points="0,15 20,15 30,5 45,25 55,0 65,25 75,15 100,15" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                </h1>
+                <p class="hero-subtitle">
+                    Advanced clinical intelligence. A recall-first approach to ensure no critical condition goes undetected. Simple, fast, and highly accurate.
+                </p>
+                <div class="hero-actions">
+                    <a href="#predict" class="btn-primary">Start Diagnosis</a>
+                </div>
+            </div>
+            <div class="hero-image-container fade-up" style="transition-delay: 0.2s;">
+                <div class="heart-wrapper">
+                    <!-- Glowing Base Pedestal -->
+                    <div class="glowing-base"></div>
+                    
+                    <!-- Floating Heart Image -->
+                    <img src="{{ url_for('static', path='/human_heart_transparent.png') }}" alt="Human Heart Anatomy" class="hero-heart-image float-anim">
+
+                    <!-- Straight ECG Line Overlay -->
+                    <svg class="ecg-monitor straight-ecg" viewBox="0 0 600 280">
+                        <defs>
+                            <linearGradient id="ecgGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                                <stop offset="0%" stop-color="rgba(224, 0, 27, 0)" />
+                                <stop offset="50%" stop-color="rgba(224, 0, 27, 1)" />
+                                <stop offset="100%" stop-color="rgba(224, 0, 27, 0)" />
+                            </linearGradient>
+                            <filter id="ecgGlow" x="-20%" y="-20%" width="140%" height="140%">
+                                <feGaussianBlur stdDeviation="3" result="blur"/>
+                                <feMerge>
+                                    <feMergeNode in="blur"/>
+                                    <feMergeNode in="SourceGraphic"/>
+                                </feMerge>
+                            </filter>
+                        </defs>
+                        <!-- Faint track line -->
+                        <path class="ecg-track" d="M 0,140 L 200,140 L 215,125 L 230,140 L 260,140 L 290,20 L 320,260 L 350,110 L 365,140 L 600,140" fill="none" stroke="rgba(224,0,27,0.15)" stroke-width="2" stroke-linejoin="round" pathLength="1000"/>
+                        
+                        <!-- Animated energy beam -->
+                        <path class="ecg-beam" d="M 0,140 L 200,140 L 215,125 L 230,140 L 260,140 L 290,20 L 320,260 L 350,110 L 365,140 L 600,140" fill="none" stroke="url(#ecgGrad)" stroke-width="4" filter="url(#ecgGlow)" stroke-linejoin="round" stroke-linecap="round" pathLength="1000"/>
+                    </svg>
+                </div>
+            </div>
+        </section>
+
+        <!-- Form and Results Section -->
+        <section id="predict" class="screener-section fade-up">
+            <div class="section-header">
+                <h2>Clinical Screener</h2>
+                <p>Enter patient parameters for an immediate, AI-driven assessment.</p>
+            </div>
+            
+            <div class="screener-layout">
+                <!-- Form -->
+                <div class="card form-card">
+                    <form action="/predict#predict" method="post" class="minimal-form">
+                        <div class="form-grid">
+                            {% for field in form_fields %}
+                            <div class="input-field">
+                                <label for="{{ field.name }}" title="{{ field.description }}">{{ field.label }}</label>
+                                {% if field.kind == 'select' %}
+                                <div class="select-container">
+                                    <select name="{{ field.name }}" id="{{ field.name }}" required>
+                                        {% for value, label in field.options.items() %}
+                                        <option value="{{ value }}" {% if form_values[field.name]|int == value %}selected{% endif %}>{{ label }}</option>
+                                        {% endfor %}
+                                    </select>
+                                </div>
+                                {% else %}
+                                <input
+                                    type="number"
+                                    id="{{ field.name }}"
+                                    name="{{ field.name }}"
+                                    min="{{ field.min_value }}"
+                                    max="{{ field.max_value }}"
+                                    step="{{ field.step }}"
+                                    value="{{ form_values[field.name] }}"
+                                    required
+                                >
+                                {% endif %}
+                            </div>
+                            {% endfor %}
+                        </div>
+                        <div class="form-submit">
+                            <button type="submit" class="btn-primary btn-block">Analyze Patient Data</button>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- Results -->
+                <div class="card result-card {% if prediction and prediction.tone == 'alert' %}result-alert{% elif prediction %}result-calm{% endif %}">
+                    {% if prediction %}
+                        <div class="result-header">
+                            <div class="status-indicator pulse-anim"></div>
+                            <h3>{{ prediction.label }}</h3>
+                        </div>
+                        
+                        <div class="metrics-container">
+                            <div class="metric">
+                                <span class="metric-label">High Risk</span>
+                                <span class="metric-value {% if prediction.tone == 'alert' %}text-red{% endif %}">
+                                    <span class="counter" data-target="{{ prediction.probability_positive }}">0</span>%
+                                </span>
+                            </div>
+                            <div class="metric">
+                                <span class="metric-label">Low Risk</span>
+                                <span class="metric-value {% if prediction.tone != 'alert' %}text-green{% endif %}">
+                                    <span class="counter" data-target="{{ prediction.probability_negative }}">0</span>%
+                                </span>
+                            </div>
+                        </div>
+
+                        <div class="result-details">
+                            <p>Assessed by <strong>{{ prediction.model_name }}</strong> (Recall: <span class="counter" data-target="{{ prediction.model_recall }}">0</span>)</p>
+                        </div>
+
+                        <div class="clinical-observations">
+                            <h4>Observations</h4>
+                            <ul>
+                                {% for note in prediction.highlights %}
+                                <li>{{ note }}</li>
+                                {% endfor %}
+                            </ul>
+                        </div>
+                    {% else %}
+                        <div class="empty-state">
+                            <p class="empty-title">Awaiting Data</p>
+                            <p class="empty-desc">Submit the patient profile to view the risk assessment.</p>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </section>
+
+        <!-- Stats Section -->
+        <section class="stats-section fade-up">
+            <div class="stats-grid">
+                {% for item in stats %}
+                <div class="stat-item">
+                    <span class="stat-value counter" data-target="{{ item.value }}">0</span>
+                    <span class="stat-label">{{ item.label }}</span>
+                    <span class="stat-caption">{{ item.caption }}</span>
+                </div>
+                {% endfor %}
+            </div>
+        </section>
+
+        <!-- Models Comparison -->
+        <section id="models" class="models-section fade-up">
+            <div class="section-header">
+                <h2>Model Architecture</h2>
+                <p>Performance metrics across all evaluated classifiers.</p>
+            </div>
+            
+            <div class="table-container">
+                <table class="clean-table">
+                    <thead>
+                        <tr>
+                            <th>Model</th>
+                            <th>Accuracy</th>
+                            <th>Precision</th>
+                            <th>Recall</th>
+                            <th>F1 Score</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for metric in model_metrics %}
+                        <tr class="{% if metric.key == best_model.key %}is-selected{% endif %}">
+                            <td class="model-name">
+                                {{ metric.name }}
+                                {% if metric.key == best_model.key %}
+                                <span class="badge">Active</span>
+                                {% endif %}
+                            </td>
+                            <td>{{ metric.accuracy }}</td>
+                            <td>{{ metric.precision_1 }}</td>
+                            <td class="{% if metric.key == best_model.key %}text-red font-semibold{% endif %}">{{ metric.recall_1 }}</td>
+                            <td>{{ metric.f1_1 }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+        
+        <!-- Legend / Info -->
+        <section class="info-section fade-up">
+            <div class="insights-grid">
+                <div class="info-block">
+                    <h3>Features</h3>
+                    <ul class="clean-list">
+                        {% for item in feature_spotlights %}
+                        <li><strong>{{ item.metric }}:</strong> {{ item.value }} ({{ item.caption }})</li>
+                        {% endfor %}
+                    </ul>
+                </div>
+                <div class="info-block">
+                    <h3>Clinical Signals</h3>
+                    <ul class="clean-list">
+                        {% for insight in insights %}
+                        <li><strong>{{ insight.title }}:</strong> {{ insight.body }}</li>
+                        {% endfor %}
+                    </ul>
+                </div>
+            </div>
+        </section>
+
+    </main>
+    <footer class="site-footer">
+        <p>Nabda Intelligence. Designed for precision and clarity.</p>
+    </footer>
+
+    <script>
+        document.addEventListener("DOMContentLoaded", () => {
+            const observerOptions = {
+                threshold: 0.3,
+                rootMargin: "0px"
+            };
+
+            const observer = new IntersectionObserver((entries) => {
+                entries.forEach(entry => {
+                    if(entry.isIntersecting) {
+                        entry.target.classList.add('visible');
+                        
+                        // Number Counter Animation
+                        const counters = entry.target.querySelectorAll('.counter');
+                        counters.forEach(counter => {
+                            if (counter.dataset.animated) return;
+                            counter.dataset.animated = true;
+                            
+                            const target = parseFloat(counter.getAttribute('data-target'));
+                            if (isNaN(target)) {
+                                counter.innerText = counter.getAttribute('data-target'); // fallback for text
+                                return;
+                            }
+                            
+                            const duration = 3000; // ms
+                            const fps = 60;
+                            const steps = duration / (1000 / fps);
+                            const increment = target / steps;
+                            let current = 0;
+                            
+                            const isInt = target % 1 === 0;
+                            
+                            const updateCounter = () => {
+                                current += increment;
+                                if(current < target) {
+                                    counter.innerText = isInt ? Math.ceil(current) : current.toFixed(2);
+                                    requestAnimationFrame(updateCounter);
+                                } else {
+                                    counter.innerText = isInt ? target : target.toFixed(2);
+                                }
+                            };
+                            updateCounter();
+                        });
+                        
+                        observer.unobserve(entry.target);
+                    }
+                });
+            }, observerOptions);
+
+            document.querySelectorAll('.fade-up').forEach(el => observer.observe(el));
+            document.querySelectorAll('.counter').forEach(el => observer.observe(el));
+        });
+    </script>
+</body>
+</html>
